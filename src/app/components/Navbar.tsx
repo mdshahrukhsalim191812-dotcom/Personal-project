@@ -39,9 +39,9 @@ export default function Navbar(): JSX.Element {
             </nav>
 
             {/* Button */}
-            <Link href="/namaz-dairy">
+            <Link href="/namaz_diary">
                 <button className="border border-blue-500 px-6 py-3 rounded-full hover:bg-blue-500 transition duration-300">
-                    Namaz Dairy
+                    Namaz Diary
                 </button>
             </Link>
         </header>
