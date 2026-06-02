@@ -1,6 +1,7 @@
 "use client";
 
 import { JSX, useMemo, useState, useEffect } from "react";
+import Link from "next/link";
 
 import Navbar from "../components/Navbar";
 
@@ -177,7 +178,7 @@ export default function NamazDiaryClient({
     }, [completed.length]);
 
     return (
-        <main className="min-h-screen bg-black text-white overflow-hidden relative">
+        <main className="min-h-screen bg-black text-white overflow-hidden relative mt-[50px]">
 
             {/* Background Glow */}
             <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-blue-600/20 blur-[140px]" />
@@ -393,9 +394,21 @@ export default function NamazDiaryClient({
                                             </button>
 
                                         </div>
+
                                     );
                                 }
                             )}
+
+
+                            <Link
+                                                href="/history"
+                                                className="hidden md:block"
+                                            >
+                                                <button className="border border-blue-500 bg-blue-500/10 hover:bg-blue-500 px-5 lg:px-6 py-2.5 lg:py-3 rounded-full transition duration-300 font-medium text-sm lg:text-base justify-center
+                                                 flex items-center gap-2 mt-5 mx-auto">
+                                                    View History
+                                                </button>
+                                            </Link>
 
                         </div>
 
