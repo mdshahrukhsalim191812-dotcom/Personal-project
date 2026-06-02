@@ -40,8 +40,8 @@ export default function NamazDiaryClient({
     gender,
 }: Props): JSX.Element {
 
-    const [completed, setCompleted] =
-        useState<number[]>([]);
+    const [prayerStatus, setPrayerStatus] =
+        useState<Record<number, string>>({});
 
     const [periodMode, setPeriodMode] =
         useState<boolean>(false);
@@ -50,6 +50,8 @@ export default function NamazDiaryClient({
         useState<number | null>(null);
 
     const [streak, setStreak] = useState<number>(0);
+
+    const [challengeMode, setChallengeMode] = useState<string>("normal");
 
     const prayers: Prayer[] = [
         {
@@ -136,6 +138,47 @@ export default function NamazDiaryClient({
             }
         };
 
+    // =========================================
+    // CHALLENGE MODE HANDLER
+    // =========================================
+
+    const handleChallengeMode =
+        async (
+            mode: string
+        ): Promise<void> => {
+
+            try {
+
+                // Update UI instantly
+                setChallengeMode(
+                    mode
+                );
+
+                // Save to database
+                await fetch(
+                    "/api/user-settings",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+                        },
+
+                        body: JSON.stringify({
+                            challengeMode:
+                                mode,
+                        }),
+                    }
+                );
+
+            } catch (error) {
+
+                console.log(error);
+
+            }
+        };
+
     // FETCH TODAY DATA
 
     useEffect(() => {
@@ -154,27 +197,22 @@ export default function NamazDiaryClient({
 
                 if (!data) return;
 
-                const completedPrayers:
-                    number[] = [];
+                // =========================================
+                // LOAD PRAYER STATUS
+                // =========================================
 
-                if (data.fajr)
-                    completedPrayers.push(1);
+                setPrayerStatus({
 
-                if (data.zuhr)
-                    completedPrayers.push(2);
+                    1: data.fajr || "missed",
 
-                if (data.asr)
-                    completedPrayers.push(3);
+                    2: data.zuhr || "missed",
 
-                if (data.maghrib)
-                    completedPrayers.push(4);
+                    3: data.asr || "missed",
 
-                if (data.isha)
-                    completedPrayers.push(5);
+                    4: data.maghrib || "missed",
 
-                setCompleted(
-                    completedPrayers
-                );
+                    5: data.isha || "missed",
+                });
 
                 // Fetch Streak
                 const streakResponse =
@@ -197,6 +235,39 @@ export default function NamazDiaryClient({
 
                 }
 
+                // =========================================
+                // FETCH USER SETTINGS
+                // =========================================
+
+                const settingsResponse =
+                    await fetch(
+                        "/api/user-settings"
+                    );
+
+                const settingsData =
+                    await settingsResponse.json();
+
+                // Load Challenge Mode
+                if (
+                    settingsData.challengeMode
+                ) {
+
+                    setChallengeMode(
+                        settingsData.challengeMode
+                    );
+                }
+
+                // Load Period Mode
+                if (
+                    typeof settingsData.periodMode ===
+                    "boolean"
+                ) {
+
+                    setPeriodMode(
+                        settingsData.periodMode
+                    );
+                }
+
             } catch (error) {
 
                 console.log(error);
@@ -208,70 +279,105 @@ export default function NamazDiaryClient({
 
     }, []);
 
-    // TOGGLE PRAYER
+    // =========================================
+    // UPDATE PRAYER STATUS
+    // =========================================
 
-    const togglePrayer = async (
-        id: number,
-        prayerName: string
-    ): Promise<void> => {
+    const updatePrayerStatus =
+        async (
+            id: number,
+            prayerName: string
+        ): Promise<void> => {
 
-        try {
+            try {
 
-            setLoadingPrayer(id);
+                setLoadingPrayer(id);
 
-            const isCompleted =
-                completed.includes(id);
+                // =====================================
+                // Decide Status Based On Challenge Mode
+                // =====================================
 
-            // Instant UI Update
-            if (isCompleted) {
+                let status = "prayed";
 
-                setCompleted(
-                    completed.filter(
-                        (item) =>
-                            item !== id
-                    )
+                if (
+                    challengeMode ===
+                    "ontime"
+                ) {
+
+                    status = "ontime";
+
+                }
+
+                if (
+                    challengeMode ===
+                    "takbireula"
+                ) {
+
+                    status =
+                        "takbireula";
+
+                }
+
+                // =====================================
+                // Toggle Missed / Active
+                // =====================================
+
+                const currentStatus =
+                    prayerStatus[id];
+
+                const newStatus =
+                    currentStatus ===
+                        status
+                        ? "missed"
+                        : status;
+
+                // =====================================
+                // Instant UI Update
+                // =====================================
+
+                setPrayerStatus({
+
+                    ...prayerStatus,
+
+                    [id]: newStatus,
+                });
+
+                // =====================================
+                // Save To Database
+                // =====================================
+
+                await fetch(
+                    "/api/namaz_diary",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+                        },
+
+                        body: JSON.stringify({
+
+                            prayer:
+                                prayerName.toLowerCase(),
+
+                            status:
+                                newStatus,
+                        }),
+                    }
                 );
 
-            } else {
+            } catch (error) {
 
-                setCompleted([
-                    ...completed,
-                    id,
-                ]);
+                console.log(error);
 
+            } finally {
+
+                setLoadingPrayer(
+                    null
+                );
             }
-
-            // Save To Database
-            await fetch(
-                "/api/namaz_diary",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-
-                    body: JSON.stringify({
-                        prayer:
-                            prayerName.toLowerCase(),
-
-                        completed:
-                            !isCompleted,
-                    }),
-                }
-            );
-
-        } catch (error) {
-
-            console.log(error);
-
-        } finally {
-
-            setLoadingPrayer(null);
-
-        }
-    };
+        };
 
     // =========================================
     // PROGRESS
@@ -279,14 +385,22 @@ export default function NamazDiaryClient({
 
     const progress = useMemo(() => {
 
+        const completedCount = Object
+            .values(prayerStatus)
+            .filter(
+                (status) =>
+                    status !==
+                    "missed"
+            ).length;
+
         return Math.round(
             (
-                completed.length /
+                completedCount /
                 prayers.length
             ) * 100
         );
 
-    }, [completed.length]);
+    }, [prayerStatus]);
 
     return (
 
@@ -384,6 +498,96 @@ export default function NamazDiaryClient({
                         }
 
                         {/* ========================================= */}
+                        {/* CHALLENGE MODES */}
+                        {/* ========================================= */}
+
+                        <div className="mt-10">
+
+                            <p className="uppercase tracking-[5px] text-blue-500 text-sm mb-5">
+                                Challenge Mode
+                            </p>
+
+                            <div className="grid md:grid-cols-3 gap-4">
+
+                                {/* NORMAL */}
+                                <button
+                                    onClick={() =>
+                                        handleChallengeMode("normal")
+                                    }
+                                    className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
+                                        "normal"
+                                        ? "border-blue-500 bg-blue-500/20 shadow-lg shadow-blue-500/20"
+                                        : "border-white/10 bg-white/5 hover:border-blue-500/30"
+                                        }`}
+                                >
+
+                                    <h3 className="text-xl font-bold">
+                                        Normal
+                                    </h3>
+
+                                    <p className="text-gray-400 text-sm mt-2 leading-6">
+                                        Track daily prayers and build consistency.
+                                    </p>
+
+                                </button>
+
+                                {/* ON TIME */}
+                                <button
+                                    onClick={() =>
+                                        handleChallengeMode("ontime")
+                                    }
+                                    className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
+                                        "ontime"
+                                        ? "border-yellow-500 bg-yellow-500/20 shadow-lg shadow-yellow-500/20"
+                                        : "border-white/10 bg-white/5 hover:border-yellow-500/30"
+                                        }`}
+                                >
+
+                                    <h3 className="text-xl font-bold">
+                                        On Time
+                                    </h3>
+
+                                    <p className="text-gray-400 text-sm mt-2 leading-6">
+                                        Challenge yourself to pray within the beginning prayer time.
+                                    </p>
+
+                                </button>
+
+                                {/* TAKBIR-E-ULA */}
+                                {
+                                    gender === "male" && (
+
+                                        <button
+                                            onClick={() =>
+                                                handleChallengeMode(
+                                                    "takbireula"
+                                                )
+                                            }
+                                            className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
+                                                "takbireula"
+                                                ? "border-green-500 bg-green-500/20 shadow-lg shadow-green-500/20"
+                                                : "border-white/10 bg-white/5 hover:border-green-500/30"
+                                                }`}
+                                        >
+
+                                            <h3 className="text-xl font-bold">
+                                                Takbir-e-Ula
+                                            </h3>
+
+                                            <p className="text-gray-400 text-sm mt-2 leading-6">
+                                                Pray with imam from the first Takbir for elite consistency.
+                                            </p>
+
+                                        </button>
+
+                                    )
+                                }
+
+                            </div>
+
+                        </div>
+
+                        {/* ========================================= */}
                         {/* STATS */}
                         {/* ========================================= */}
 
@@ -434,7 +638,13 @@ export default function NamazDiaryClient({
                                 />
 
                                 <h2 className="text-3xl font-bold">
-                                    {completed.length}/5
+                                    {
+                                        Object.values(prayerStatus)
+                                            .filter(
+                                                (status) =>
+                                                    status !== "missed"
+                                            ).length
+                                    }/5
                                 </h2>
 
                                 <p className="text-gray-400 text-sm mt-1">
@@ -470,7 +680,13 @@ export default function NamazDiaryClient({
 
                             <div className="w-24 h-24 rounded-full border-[10px] border-blue-500 flex items-center justify-center text-2xl font-bold">
 
-                                {completed.length}/5
+                                {
+                                    Object.values(prayerStatus)
+                                        .filter(
+                                            (status) =>
+                                                status !== "missed"
+                                        ).length
+                                }/5
 
                             </div>
 
@@ -498,10 +714,10 @@ export default function NamazDiaryClient({
                                 prayers.map(
                                     (prayer) => {
 
-                                        const isCompleted =
-                                            completed.includes(
-                                                prayer.id
-                                            );
+                                        const currentStatus =
+                                            prayerStatus[
+                                            prayer.id
+                                            ] || "missed";
 
                                         return (
 
@@ -545,7 +761,7 @@ export default function NamazDiaryClient({
                                                 <button
                                                     onClick={() =>
                                                         !periodMode
-                                                            ? togglePrayer(
+                                                            ? updatePrayerStatus(
                                                                 prayer.id,
                                                                 prayer.name
                                                             )
@@ -557,9 +773,19 @@ export default function NamazDiaryClient({
                                                     }
                                                     className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${periodMode
                                                         ? "bg-pink-500/20 text-pink-300 cursor-not-allowed"
-                                                        : isCompleted
+                                                        : currentStatus ===
+                                                            "takbireula"
                                                             ? "bg-green-500 shadow-lg shadow-green-500/30"
-                                                            : "bg-white/10 hover:bg-white/20"
+
+                                                            : currentStatus ===
+                                                                "ontime"
+                                                                ? "bg-yellow-500 shadow-lg shadow-yellow-500/30"
+
+                                                                : currentStatus ===
+                                                                    "prayed"
+                                                                    ? "bg-blue-500 shadow-lg shadow-blue-500/30"
+
+                                                                    : "bg-white/10 hover:bg-white/20"
                                                         }`}
                                                 >
 

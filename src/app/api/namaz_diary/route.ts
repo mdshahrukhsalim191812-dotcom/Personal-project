@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
         const {
             prayer,
-            completed,
+            status,
             periodMode,
         } = body;
 
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 
                 existingEntry[
                     prayer
-                ] = completed;
+                ] = status;
 
             }
 
@@ -114,29 +114,28 @@ export async function POST(req: Request) {
 
                 fajr:
                     prayer === "fajr"
-                        ? completed
-                        : false,
+                        ? status
+                        : "missed",
 
                 zuhr:
                     prayer === "zuhr"
-                        ? completed
-                        : false,
+                        ? status
+                        : "missed",
 
                 asr:
                     prayer === "asr"
-                        ? completed
-                        : false,
+                        ? status
+                        : "missed",
 
                 maghrib:
-                    prayer ===
-                        "maghrib"
-                        ? completed
-                        : false,
+                    prayer === "maghrib"
+                        ? status
+                        : "missed",
 
                 isha:
                     prayer === "isha"
-                        ? completed
-                        : false,
+                        ? status
+                        : "missed",
 
                 periodMode:
                     periodMode || false,

@@ -13,28 +13,68 @@ const NamazSchema = new Schema(
         },
 
         fajr: {
-            type: Boolean,
-            default: false,
+            type: String,
+
+            enum: [
+                "missed",
+                "prayed",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "missed",
         },
 
         zuhr: {
-            type: Boolean,
-            default: false,
+            type: String,
+
+            enum: [
+                "missed",
+                "prayed",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "missed",
         },
 
         asr: {
-            type: Boolean,
-            default: false,
+            type: String,
+
+            enum: [
+                "missed",
+                "prayed",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "missed",
         },
 
         maghrib: {
-            type: Boolean,
-            default: false,
+            type: String,
+
+            enum: [
+                "missed",
+                "prayed",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "missed",
         },
 
         isha: {
-            type: Boolean,
-            default: false,
+            type: String,
+
+            enum: [
+                "missed",
+                "prayed",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "missed",
         },
         periodMode: {
             type: Boolean,

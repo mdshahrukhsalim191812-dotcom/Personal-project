@@ -1,4 +1,7 @@
-import mongoose, { Schema, models } from "mongoose";
+import mongoose, {
+    Schema,
+    models,
+} from "mongoose";
 
 const UserSchema = new Schema(
     {
@@ -17,17 +20,57 @@ const UserSchema = new Schema(
             type: String,
             required: true,
         },
+
         gender: {
             type: String,
-            enum: ["male", "female"],
-        }
+
+            enum: [
+                "male",
+                "female",
+            ],
+
+            required: true,
+        },
+
+        // ========================================
+        // CHALLENGE MODE
+        // ========================================
+
+        challengeMode: {
+
+            type: String,
+
+            enum: [
+                "normal",
+                "ontime",
+                "takbireula",
+            ],
+
+            default: "normal",
+        },
+
+        // ========================================
+        // PERIOD MODE
+        // ========================================
+
+        periodMode: {
+
+            type: Boolean,
+
+            default: false,
+        },
     },
+
     {
         timestamps: true,
     }
 );
 
 const User =
-    models.User || mongoose.model("User", UserSchema);
+    models.User ||
+    mongoose.model(
+        "User",
+        UserSchema
+    );
 
 export default User;
