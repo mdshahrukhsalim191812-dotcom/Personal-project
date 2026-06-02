@@ -9,16 +9,22 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 
 export const authOptions = {
+
     providers: [
+
         CredentialsProvider({
+
             name: "credentials",
 
             credentials: {
+
                 email: {},
+
                 password: {},
             },
 
             async authorize(credentials) {
+
                 await connectDB();
 
                 const user =
@@ -28,6 +34,7 @@ export const authOptions = {
                     });
 
                 if (!user) {
+
                     throw new Error(
                         "User not found"
                     );
@@ -42,14 +49,18 @@ export const authOptions = {
                 if (
                     !isPasswordCorrect
                 ) {
+
                     throw new Error(
                         "Invalid password"
                     );
                 }
 
                 return {
+
                     id: user._id.toString(),
+
                     name: user.name,
+
                     email: user.email,
                 };
             },
@@ -57,13 +68,46 @@ export const authOptions = {
     ],
 
     session: {
+
         strategy: "jwt" as const,
+    },
+
+    callbacks: {
+
+        async jwt({
+            token,
+            user,
+        }: any) {
+
+            // First login
+            if (user) {
+
+                token.id = user.id;
+            }
+
+            return token;
+        },
+
+        async session({
+            session,
+            token,
+        }: any) {
+
+            // Add custom id into session
+            session.user = {
+                ...session.user,
+                id: token.id,
+            };
+
+            return session;
+        },
     },
 
     secret:
         process.env.NEXTAUTH_SECRET,
 
     pages: {
+
         signIn: "/login",
     },
 };

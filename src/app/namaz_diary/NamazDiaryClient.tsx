@@ -1,6 +1,6 @@
 "use client";
 
-import { JSX, useMemo, useState } from "react";
+import { JSX, useMemo, useState, useEffect } from "react";
 
 import Navbar from "../components/Navbar";
 
@@ -30,8 +30,9 @@ type Props = {
 export default function NamazDiaryClient({
     userName,
 }: Props): JSX.Element {
+
     const [completed, setCompleted] =
-        useState<number[]>([1, 3]);
+        useState<number[]>([]);
 
     const prayers: Prayer[] = [
         {
@@ -42,14 +43,16 @@ export default function NamazDiaryClient({
             gradient:
                 "from-blue-500/20 to-cyan-500/10 border-blue-500/30",
         },
+
         {
             id: 2,
-            name: "Dhuhr",
+            name: "Zuhr",
             time: "12:14 PM",
             icon: <Sun size={26} />,
             gradient:
                 "from-yellow-500/20 to-orange-500/10 border-yellow-500/30",
         },
+
         {
             id: 3,
             name: "Asr",
@@ -58,6 +61,7 @@ export default function NamazDiaryClient({
             gradient:
                 "from-orange-500/20 to-red-500/10 border-orange-500/30",
         },
+
         {
             id: 4,
             name: "Maghrib",
@@ -66,6 +70,7 @@ export default function NamazDiaryClient({
             gradient:
                 "from-pink-500/20 to-rose-500/10 border-pink-500/30",
         },
+
         {
             id: 5,
             name: "Isha",
@@ -76,10 +81,57 @@ export default function NamazDiaryClient({
         },
     ];
 
-    const togglePrayer = (
-        id: number
-    ): void => {
-        if (completed.includes(id)) {
+    useEffect(() => {
+
+        async function fetchNamaz() {
+
+            const response =
+                await fetch(
+                    "/api/namaz_diary"
+                );
+
+            const data =
+                await response.json();
+
+            if (!data) return;
+
+            const completedPrayers:
+                number[] = [];
+
+            if (data.fajr)
+                completedPrayers.push(1);
+
+            if (data.zuhr)
+                completedPrayers.push(2);
+
+            if (data.asr)
+                completedPrayers.push(3);
+
+            if (data.maghrib)
+                completedPrayers.push(4);
+
+            if (data.isha)
+                completedPrayers.push(5);
+
+            setCompleted(
+                completedPrayers
+            );
+        }
+
+        fetchNamaz();
+
+    }, []);
+
+    const togglePrayer = async (
+        id: number,
+        prayerName: string
+    ): Promise<void> => {
+
+        const isCompleted =
+            completed.includes(id);
+
+        // Update UI
+        if (isCompleted) {
             setCompleted(
                 completed.filter(
                     (item) => item !== id
@@ -91,18 +143,42 @@ export default function NamazDiaryClient({
                 id,
             ]);
         }
+
+        // Send to backend
+        await fetch(
+            "/api/namaz_diary",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type":
+                        "application/json",
+                },
+
+                body: JSON.stringify({
+                    prayer: prayerName.toLowerCase(),
+
+                    completed:
+                        !isCompleted,
+                }),
+            }
+        );
     };
 
     const progress = useMemo(() => {
+
         return Math.round(
-            (completed.length /
-                prayers.length) *
-            100
+            (
+                completed.length /
+                prayers.length
+            ) * 100
         );
+
     }, [completed.length]);
 
     return (
         <main className="min-h-screen bg-black text-white overflow-hidden relative">
+
             {/* Background Glow */}
             <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-blue-600/20 blur-[140px]" />
 
@@ -113,9 +189,12 @@ export default function NamazDiaryClient({
 
             {/* Hero */}
             <section className="relative z-10 px-6 md:px-12 pt-12">
+
                 <div className="grid lg:grid-cols-2 gap-10 items-center">
-                    {/* Left */}
+
+                    {/* Left Side */}
                     <div>
+
                         <p className="uppercase tracking-[6px] text-blue-500 text-sm mb-4">
                             Assalamu Alaikum
                         </p>
@@ -129,17 +208,20 @@ export default function NamazDiaryClient({
 
                         <p className="text-gray-400 mt-6 text-lg leading-8 max-w-2xl">
                             Build consistency,
-                            strengthen
-                            discipline, and stay
-                            connected with Allah
-                            through a beautiful
-                            modern prayer
-                            tracking experience.
+                            strengthen discipline,
+                            and stay connected
+                            with Allah through a
+                            beautiful modern
+                            prayer tracking
+                            experience.
                         </p>
 
                         {/* Stats */}
                         <div className="grid grid-cols-3 gap-4 mt-10">
+
+                            {/* Streak */}
                             <div className="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
+
                                 <Flame
                                     className="text-orange-400 mb-3"
                                     size={28}
@@ -152,44 +234,59 @@ export default function NamazDiaryClient({
                                 <p className="text-gray-400 text-sm mt-1">
                                     Day Streak
                                 </p>
+
                             </div>
 
+                            {/* Completion */}
                             <div className="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
+
                                 <Trophy
                                     className="text-yellow-400 mb-3"
                                     size={28}
                                 />
 
                                 <h2 className="text-3xl font-bold">
-                                    92%
+                                    {progress}%
                                 </h2>
 
                                 <p className="text-gray-400 text-sm mt-1">
                                     Completion
                                 </p>
+
                             </div>
 
+                            {/* Goal */}
                             <div className="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
+
                                 <Star
                                     className="text-blue-400 mb-3"
                                     size={28}
                                 />
 
                                 <h2 className="text-3xl font-bold">
-                                    5/5
+                                    {
+                                        completed.length
+                                    }
+                                    /5
                                 </h2>
 
                                 <p className="text-gray-400 text-sm mt-1">
                                     Today Goal
                                 </p>
+
                             </div>
+
                         </div>
                     </div>
 
-                    {/* Right */}
+                    {/* Right Side */}
                     <div className="bg-white/5 border border-white/10 rounded-[40px] p-8 backdrop-blur-2xl shadow-2xl">
+
+                        {/* Progress Header */}
                         <div className="flex items-center justify-between">
+
                             <div>
+
                                 <p className="text-gray-400 text-sm tracking-[3px] uppercase">
                                     Today Progress
                                 </p>
@@ -197,47 +294,66 @@ export default function NamazDiaryClient({
                                 <h2 className="text-5xl font-black mt-3">
                                     {progress}%
                                 </h2>
+
                             </div>
 
                             <div className="w-24 h-24 rounded-full border-[10px] border-blue-500 flex items-center justify-center text-2xl font-bold">
-                                {completed.length}/5
+
+                                {
+                                    completed.length
+                                }
+                                /5
+
                             </div>
+
                         </div>
 
                         {/* Progress Bar */}
                         <div className="w-full h-4 bg-white/10 rounded-full mt-8 overflow-hidden">
+
                             <div
                                 className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-500"
                                 style={{
-                                    width: `${progress}%`,
+                                    width:
+                                        `${progress}%`,
                                 }}
                             />
+
                         </div>
 
                         {/* Prayer Cards */}
                         <div className="space-y-5 mt-10">
+
                             {prayers.map(
                                 (prayer) => {
+
                                     const isCompleted =
                                         completed.includes(
                                             prayer.id
                                         );
 
                                     return (
+
                                         <div
                                             key={
                                                 prayer.id
                                             }
-                                            className={`bg-gradient-to-r ${prayer.gradient} border rounded-3xl p-5 flex items-center justify-between`}
+                                            className={`bg-gradient-to-r ${prayer.gradient} border rounded-3xl p-5 flex items-center justify-between transition-all duration-300`}
                                         >
+
+                                            {/* Left */}
                                             <div className="flex items-center gap-5">
+
                                                 <div className="w-14 h-14 rounded-2xl bg-black/30 flex items-center justify-center">
+
                                                     {
                                                         prayer.icon
                                                     }
+
                                                 </div>
 
                                                 <div>
+
                                                     <h3 className="text-xl font-bold">
                                                         {
                                                             prayer.name
@@ -249,31 +365,40 @@ export default function NamazDiaryClient({
                                                             prayer.time
                                                         }
                                                     </p>
+
                                                 </div>
+
                                             </div>
 
+                                            {/* Right */}
                                             <button
                                                 onClick={() =>
                                                     togglePrayer(
-                                                        prayer.id
+                                                        prayer.id,
+                                                        prayer.name.toLowerCase()
                                                     )
                                                 }
                                                 className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${isCompleted
-                                                        ? "bg-green-500 shadow-lg shadow-green-500/30"
-                                                        : "bg-white/10 hover:bg-white/20"
+                                                    ? "bg-green-500 shadow-lg shadow-green-500/30"
+                                                    : "bg-white/10 hover:bg-white/20"
                                                     }`}
                                             >
+
                                                 <CheckCircle2
                                                     size={
                                                         28
                                                     }
                                                 />
+
                                             </button>
+
                                         </div>
                                     );
                                 }
                             )}
+
                         </div>
+
                     </div>
                 </div>
             </section>
