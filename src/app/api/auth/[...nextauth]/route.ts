@@ -62,6 +62,8 @@ export const authOptions = {
                     name: user.name,
 
                     email: user.email,
+
+                    gender: user.gender,
                 };
             },
         }),
@@ -73,16 +75,10 @@ export const authOptions = {
     },
 
     callbacks: {
-
-        async jwt({
-            token,
-            user,
-        }: any) {
-
-            // First login
+        async jwt({ token, user }) {
             if (user) {
-
                 token.id = user.id;
+                token.gender = user.gender;
             }
 
             return token;
@@ -91,13 +87,14 @@ export const authOptions = {
         async session({
             session,
             token,
-        }: any) {
+        }) {
+            if (session.user) {
+                session.user.id =
+                    token.id as string;
 
-            // Add custom id into session
-            session.user = {
-                ...session.user,
-                id: token.id,
-            };
+                session.user.gender =
+                    token.gender as string;
+            }
 
             return session;
         },

@@ -1,6 +1,12 @@
 "use client";
 
-import { JSX, useMemo, useState, useEffect } from "react";
+import {
+    JSX,
+    useMemo,
+    useState,
+    useEffect,
+} from "react";
+
 import Link from "next/link";
 
 import Navbar from "../components/Navbar";
@@ -26,14 +32,24 @@ type Prayer = {
 
 type Props = {
     userName: string;
+    gender: string;
 };
 
 export default function NamazDiaryClient({
     userName,
+    gender,
 }: Props): JSX.Element {
 
     const [completed, setCompleted] =
         useState<number[]>([]);
+
+    const [periodMode, setPeriodMode] =
+        useState<boolean>(false);
+
+    const [loadingPrayer, setLoadingPrayer] =
+        useState<number | null>(null);
+
+    const [streak, setStreak] = useState<number>(0);
 
     const prayers: Prayer[] = [
         {
@@ -82,89 +98,184 @@ export default function NamazDiaryClient({
         },
     ];
 
+    const handlePeriodModeChange =
+        async (): Promise<void> => {
+
+            try {
+
+                const newValue =
+                    !periodMode;
+
+                // Instant UI Update
+                setPeriodMode(
+                    newValue
+                );
+
+                // Save To Database
+                await fetch(
+                    "/api/namaz_diary",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+                        },
+
+                        body: JSON.stringify({
+                            periodMode:
+                                newValue,
+                        }),
+                    }
+                );
+
+            } catch (error) {
+
+                console.log(error);
+
+            }
+        };
+
+    // FETCH TODAY DATA
+
     useEffect(() => {
 
         async function fetchNamaz() {
 
-            const response =
-                await fetch(
-                    "/api/namaz_diary"
+            try {
+
+                const response =
+                    await fetch(
+                        "/api/namaz_diary"
+                    );
+
+                const data =
+                    await response.json();
+
+                if (!data) return;
+
+                const completedPrayers:
+                    number[] = [];
+
+                if (data.fajr)
+                    completedPrayers.push(1);
+
+                if (data.zuhr)
+                    completedPrayers.push(2);
+
+                if (data.asr)
+                    completedPrayers.push(3);
+
+                if (data.maghrib)
+                    completedPrayers.push(4);
+
+                if (data.isha)
+                    completedPrayers.push(5);
+
+                setCompleted(
+                    completedPrayers
                 );
 
-            const data =
-                await response.json();
+                // Fetch Streak
+                const streakResponse =
+                    await fetch(
+                        "/api/streak"
+                    );
 
-            if (!data) return;
+                const streakData =
+                    await streakResponse.json();
 
-            const completedPrayers:
-                number[] = [];
+                setStreak(
+                    streakData.streak || 0
+                );
 
-            if (data.fajr)
-                completedPrayers.push(1);
+                if (data.periodMode) {
 
-            if (data.zuhr)
-                completedPrayers.push(2);
+                    setPeriodMode(
+                        data.periodMode
+                    );
 
-            if (data.asr)
-                completedPrayers.push(3);
+                }
 
-            if (data.maghrib)
-                completedPrayers.push(4);
+            } catch (error) {
 
-            if (data.isha)
-                completedPrayers.push(5);
+                console.log(error);
 
-            setCompleted(
-                completedPrayers
-            );
+            }
         }
 
         fetchNamaz();
 
     }, []);
 
+    // TOGGLE PRAYER
+
     const togglePrayer = async (
         id: number,
         prayerName: string
     ): Promise<void> => {
 
-        const isCompleted =
-            completed.includes(id);
+        try {
 
-        // Update UI
-        if (isCompleted) {
-            setCompleted(
-                completed.filter(
-                    (item) => item !== id
-                )
-            );
-        } else {
-            setCompleted([
-                ...completed,
-                id,
-            ]);
-        }
+            setLoadingPrayer(id);
 
-        // Send to backend
-        await fetch(
-            "/api/namaz_diary",
-            {
-                method: "POST",
+            const isCompleted =
+                completed.includes(id);
 
-                headers: {
-                    "Content-Type":
-                        "application/json",
-                },
+            // Instant UI Update
+            if (isCompleted) {
 
-                body: JSON.stringify({
-                    prayer: prayerName.toLowerCase(),
+                setCompleted(
+                    completed.filter(
+                        (item) =>
+                            item !== id
+                    )
+                );
 
-                    completed:
-                        !isCompleted,
-                }),
+            } else {
+
+                setCompleted([
+                    ...completed,
+                    id,
+                ]);
+
             }
-        );
+
+            // Save To Database
+            await fetch(
+                "/api/namaz_diary",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+                    },
+
+                    body: JSON.stringify({
+                        prayer:
+                            prayerName.toLowerCase(),
+
+                        completed:
+                            !isCompleted,
+                    }),
+                }
+            );
+
+        } catch (error) {
+
+            console.log(error);
+
+        } finally {
+
+            setLoadingPrayer(null);
+
+        }
     };
+
+    // =========================================
+    // PROGRESS
+    // =========================================
 
     const progress = useMemo(() => {
 
@@ -178,7 +289,8 @@ export default function NamazDiaryClient({
     }, [completed.length]);
 
     return (
-        <main className="min-h-screen bg-black text-white overflow-hidden relative mt-[50px]">
+
+        <main className="min-h-screen bg-black text-white overflow-hidden relative pt-[90px]">
 
             {/* Background Glow */}
             <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-blue-600/20 blur-[140px]" />
@@ -189,11 +301,14 @@ export default function NamazDiaryClient({
             <Navbar />
 
             {/* Hero */}
-            <section className="relative z-10 px-6 md:px-12 pt-12">
+            <section className="relative z-10 px-6 md:px-12 pb-16">
 
-                <div className="grid lg:grid-cols-2 gap-10 items-center">
+                <div className="grid lg:grid-cols-2 gap-10 items-start">
 
-                    {/* Left Side */}
+                    {/* ========================================= */}
+                    {/* LEFT SIDE */}
+                    {/* ========================================= */}
+
                     <div>
 
                         <p className="uppercase tracking-[6px] text-blue-500 text-sm mb-4">
@@ -217,8 +332,62 @@ export default function NamazDiaryClient({
                             experience.
                         </p>
 
-                        {/* Stats */}
-                        <div className="grid grid-cols-3 gap-4 mt-10">
+                        {/* ========================================= */}
+                        {/* PERIOD MODE */}
+                        {/* ========================================= */}
+
+                        {
+                            gender === "female" && (
+
+                                <div className="mt-8">
+
+                                    <button
+                                        onClick={() =>
+                                            handlePeriodModeChange()
+                                        }
+                                        className={`px-6 py-3 rounded-2xl font-semibold transition-all duration-300 ${periodMode
+                                            ? "bg-pink-500 text-white shadow-lg shadow-pink-500/30"
+                                            : "bg-white/10 border border-pink-500/30 text-pink-400 hover:bg-pink-500/10"
+                                            }`}
+                                    >
+
+                                        {
+                                            periodMode
+                                                ? "Period Mode Active"
+                                                : "Enable Period Mode"
+                                        }
+
+                                    </button>
+
+                                    {
+                                        periodMode && (
+
+                                            <div className="mt-4 bg-pink-500/10 border border-pink-500/20 rounded-3xl p-5 text-pink-200 leading-8 backdrop-blur-xl">
+
+                                                <p className="font-semibold text-lg">
+                                                    Your streak is protected {userName} 🌸
+                                                </p>
+
+                                                <p className="mt-2 text-pink-100/80">
+                                                    Allah knows your condition and rewards your intention.
+                                                    Stay connected through dua, dhikr, and Qur'an.
+                                                </p>
+
+                                            </div>
+
+                                        )
+                                    }
+
+                                </div>
+
+                            )
+                        }
+
+                        {/* ========================================= */}
+                        {/* STATS */}
+                        {/* ========================================= */}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10">
 
                             {/* Streak */}
                             <div className="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
@@ -229,7 +398,7 @@ export default function NamazDiaryClient({
                                 />
 
                                 <h2 className="text-3xl font-bold">
-                                    27
+                                    {streak}
                                 </h2>
 
                                 <p className="text-gray-400 text-sm mt-1">
@@ -265,10 +434,7 @@ export default function NamazDiaryClient({
                                 />
 
                                 <h2 className="text-3xl font-bold">
-                                    {
-                                        completed.length
-                                    }
-                                    /5
+                                    {completed.length}/5
                                 </h2>
 
                                 <p className="text-gray-400 text-sm mt-1">
@@ -278,12 +444,16 @@ export default function NamazDiaryClient({
                             </div>
 
                         </div>
+
                     </div>
 
-                    {/* Right Side */}
-                    <div className="bg-white/5 border border-white/10 rounded-[40px] p-8 backdrop-blur-2xl shadow-2xl">
+                    {/* ========================================= */}
+                    {/* RIGHT SIDE */}
+                    {/* ========================================= */}
 
-                        {/* Progress Header */}
+                    <div className="bg-white/5 border border-white/10 rounded-[40px] p-6 md:p-8 backdrop-blur-2xl shadow-2xl">
+
+                        {/* Header */}
                         <div className="flex items-center justify-between">
 
                             <div>
@@ -300,10 +470,7 @@ export default function NamazDiaryClient({
 
                             <div className="w-24 h-24 rounded-full border-[10px] border-blue-500 flex items-center justify-center text-2xl font-bold">
 
-                                {
-                                    completed.length
-                                }
-                                /5
+                                {completed.length}/5
 
                             </div>
 
@@ -315,106 +482,122 @@ export default function NamazDiaryClient({
                             <div
                                 className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-500"
                                 style={{
-                                    width:
-                                        `${progress}%`,
+                                    width: `${progress}%`,
                                 }}
                             />
 
                         </div>
 
-                        {/* Prayer Cards */}
+                        {/* ========================================= */}
+                        {/* PRAYER CARDS */}
+                        {/* ========================================= */}
+
                         <div className="space-y-5 mt-10">
 
-                            {prayers.map(
-                                (prayer) => {
+                            {
+                                prayers.map(
+                                    (prayer) => {
 
-                                    const isCompleted =
-                                        completed.includes(
-                                            prayer.id
-                                        );
-
-                                    return (
-
-                                        <div
-                                            key={
+                                        const isCompleted =
+                                            completed.includes(
                                                 prayer.id
-                                            }
-                                            className={`bg-gradient-to-r ${prayer.gradient} border rounded-3xl p-5 flex items-center justify-between transition-all duration-300`}
-                                        >
+                                            );
 
-                                            {/* Left */}
-                                            <div className="flex items-center gap-5">
+                                        return (
 
-                                                <div className="w-14 h-14 rounded-2xl bg-black/30 flex items-center justify-center">
+                                            <div
+                                                key={
+                                                    prayer.id
+                                                }
+                                                className={`bg-gradient-to-r ${prayer.gradient} border rounded-3xl p-5 flex items-center justify-between transition-all duration-300`}
+                                            >
 
-                                                    {
-                                                        prayer.icon
+                                                {/* Left */}
+                                                <div className="flex items-center gap-5">
+
+                                                    <div className="w-14 h-14 rounded-2xl bg-black/30 flex items-center justify-center">
+
+                                                        {
+                                                            prayer.icon
+                                                        }
+
+                                                    </div>
+
+                                                    <div>
+
+                                                        <h3 className="text-xl font-bold">
+                                                            {
+                                                                prayer.name
+                                                            }
+                                                        </h3>
+
+                                                        <p className="text-gray-300 text-sm mt-1">
+                                                            {
+                                                                prayer.time
+                                                            }
+                                                        </p>
+
+                                                    </div>
+
+                                                </div>
+
+                                                {/* Right */}
+                                                <button
+                                                    onClick={() =>
+                                                        !periodMode
+                                                            ? togglePrayer(
+                                                                prayer.id,
+                                                                prayer.name
+                                                            )
+                                                            : null
                                                     }
+                                                    disabled={
+                                                        periodMode ||
+                                                        loadingPrayer === prayer.id
+                                                    }
+                                                    className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${periodMode
+                                                        ? "bg-pink-500/20 text-pink-300 cursor-not-allowed"
+                                                        : isCompleted
+                                                            ? "bg-green-500 shadow-lg shadow-green-500/30"
+                                                            : "bg-white/10 hover:bg-white/20"
+                                                        }`}
+                                                >
 
-                                                </div>
+                                                    <CheckCircle2
+                                                        size={28}
+                                                    />
 
-                                                <div>
-
-                                                    <h3 className="text-xl font-bold">
-                                                        {
-                                                            prayer.name
-                                                        }
-                                                    </h3>
-
-                                                    <p className="text-gray-300 text-sm mt-1">
-                                                        {
-                                                            prayer.time
-                                                        }
-                                                    </p>
-
-                                                </div>
+                                                </button>
 
                                             </div>
 
-                                            {/* Right */}
-                                            <button
-                                                onClick={() =>
-                                                    togglePrayer(
-                                                        prayer.id,
-                                                        prayer.name.toLowerCase()
-                                                    )
-                                                }
-                                                className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${isCompleted
-                                                    ? "bg-green-500 shadow-lg shadow-green-500/30"
-                                                    : "bg-white/10 hover:bg-white/20"
-                                                    }`}
-                                            >
+                                        );
+                                    }
+                                )
+                            }
 
-                                                <CheckCircle2
-                                                    size={
-                                                        28
-                                                    }
-                                                />
-
-                                            </button>
-
-                                        </div>
-
-                                    );
-                                }
-                            )}
-
-
+                            {/* HISTORY BUTTON */}
                             <Link
-                                                href="/history"
-                                                className="hidden md:block"
-                                            >
-                                                <button className="border border-blue-500 bg-blue-500/10 hover:bg-blue-500 px-5 lg:px-6 py-2.5 lg:py-3 rounded-full transition duration-300 font-medium text-sm lg:text-base justify-center
-                                                 flex items-center gap-2 mt-5 mx-auto">
-                                                    View History
-                                                </button>
-                                            </Link>
+                                href="/history"
+                                className="block"
+                            >
+
+                                <button className="border border-blue-500 bg-blue-500/10 hover:bg-blue-500 px-6 py-3 rounded-full transition duration-300 font-medium text-base flex items-center justify-center gap-2 mt-8 mx-auto w-full sm:w-auto">
+
+                                    View History
+
+                                </button>
+
+                            </Link>
 
                         </div>
 
                     </div>
+
                 </div>
+
             </section>
+
         </main>
     );
 }

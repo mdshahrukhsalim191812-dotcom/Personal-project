@@ -7,7 +7,7 @@ import User from "@/models/User";
 
 export async function POST(req: Request) {
     try {
-        const { name, email, password } = await req.json();
+        const { name, email, password, gender } = await req.json();
 
         // Connect Database
         await connectDB();
@@ -39,6 +39,7 @@ export async function POST(req: Request) {
             name,
             email,
             password: hashedPassword,
+            gender,
         });
 
         return NextResponse.json(

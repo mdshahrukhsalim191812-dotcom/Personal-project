@@ -20,6 +20,9 @@ export default async function NamazDiaryPage() {
             userName={
                 session.user?.name || "User"
             }
+            gender={
+                session.user?.gender || "male"
+            }
         />
     );
 }

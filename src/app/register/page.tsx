@@ -25,6 +25,9 @@ export default function RegisterPage() {
     const [password, setPassword] =
         useState("");
 
+    const [gender, setGender] =
+        useState("male");
+
     const [loading, setLoading] =
         useState(false);
 
@@ -50,6 +53,7 @@ export default function RegisterPage() {
                         name,
                         email,
                         password,
+                        gender,
                     }),
                 }
             );
@@ -83,18 +87,18 @@ export default function RegisterPage() {
     }
 
     return (
-        <section className="min-h-screen bg-black text-white overflow-hidden relative flex items-center justify-center px-6">
-            {/* Glow */}
+        <section className="min-h-screen bg-black text-white overflow-hidden relative flex items-center justify-center px-6 py-10">
+            {/* Glow Effects */}
             <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-600/20 blur-[150px]" />
 
             <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-500/10 blur-[150px]" />
 
-            {/* Big SS */}
-            <div className="absolute text-[280px] md:text-[380px] font-black text-white/[0.03] select-none">
+            {/* Big Background Text */}
+            <div className="absolute text-[180px] md:text-[320px] font-black text-white/[0.03] select-none">
                 SS
             </div>
 
-            {/* Card */}
+            {/* Register Card */}
             <div className="relative z-10 w-full max-w-md bg-white/[0.03] border border-white/10 backdrop-blur-2xl rounded-[40px] p-8 md:p-10 shadow-[0_0_80px_rgba(37,99,235,0.15)]">
                 {/* Logo */}
                 <div className="flex items-center justify-center gap-3 mb-8">
@@ -135,8 +139,9 @@ export default function RegisterPage() {
 
                     <p className="text-gray-400 mt-4 text-sm leading-7">
                         Start tracking your daily
-                        prayers and build consistency
-                        in your worship journey.
+                        prayers and build
+                        consistency in your worship
+                        journey.
                     </p>
                 </div>
 
@@ -162,8 +167,11 @@ export default function RegisterPage() {
                                 placeholder="Enter your name"
                                 value={name}
                                 onChange={(e) =>
-                                    setName(e.target.value)
+                                    setName(
+                                        e.target.value
+                                    )
                                 }
+                                required
                                 className="w-full bg-black/40 border border-white/10 rounded-2xl pl-14 pr-5 py-4 outline-none focus:border-blue-500 transition"
                             />
                         </div>
@@ -186,8 +194,11 @@ export default function RegisterPage() {
                                 placeholder="Enter your email"
                                 value={email}
                                 onChange={(e) =>
-                                    setEmail(e.target.value)
+                                    setEmail(
+                                        e.target.value
+                                    )
                                 }
+                                required
                                 className="w-full bg-black/40 border border-white/10 rounded-2xl pl-14 pr-5 py-4 outline-none focus:border-blue-500 transition"
                             />
                         </div>
@@ -214,16 +225,48 @@ export default function RegisterPage() {
                                         e.target.value
                                     )
                                 }
+                                required
                                 className="w-full bg-black/40 border border-white/10 rounded-2xl pl-14 pr-5 py-4 outline-none focus:border-blue-500 transition"
                             />
                         </div>
                     </div>
 
-                    {/* Button */}
+                    {/* Gender */}
+                    <div>
+                        <label className="block mb-3 text-gray-300 text-sm">
+                            Gender
+                        </label>
+
+                        <select
+                            value={gender}
+                            onChange={(e) =>
+                                setGender(
+                                    e.target.value
+                                )
+                            }
+                            className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 outline-none focus:border-blue-500 transition text-white"
+                        >
+                            <option
+                                value="male"
+                                className="bg-black"
+                            >
+                                Male
+                            </option>
+
+                            <option
+                                value="female"
+                                className="bg-black"
+                            >
+                                Female
+                            </option>
+                        </select>
+                    </div>
+
+                    {/* Submit Button */}
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-blue-600 hover:bg-blue-700 transition duration-300 py-4 rounded-2xl font-semibold text-lg flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20"
+                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-70 transition duration-300 py-4 rounded-2xl font-semibold text-lg flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20"
                     >
                         {loading
                             ? "Creating Account..."
@@ -238,7 +281,8 @@ export default function RegisterPage() {
                 {/* Footer */}
                 <div className="mt-8 text-center">
                     <p className="text-gray-400 text-sm">
-                        Already have an account?{" "}
+                        Already have an
+                        account?{" "}
                         <Link
                             href="/login"
                             className="text-blue-500 hover:text-blue-400 transition"

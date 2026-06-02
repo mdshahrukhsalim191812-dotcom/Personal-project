@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+
 import { getServerSession } from "next-auth";
 
 import { authOptions } from "../auth/[...nextauth]/route";
@@ -7,47 +8,100 @@ import connectDB from "@/lib/mongodb";
 
 import NamazDiary from "@/models/NamazDiary";
 
+
+// ========================================
+// POST
+// ========================================
+
 export async function POST(req: Request) {
 
     try {
 
         await connectDB();
-        const session = await getServerSession(authOptions);
-        const body = await req.json();
+
+        const session =
+            await getServerSession(
+                authOptions
+            );
 
         if (!session) {
-            return NextResponse.json({
-                message: "Unauthorized",
-            }, {
-                status: 401,
-            });
+
+            return NextResponse.json(
+                {
+                    message:
+                        "Unauthorized",
+                },
+                {
+                    status: 401,
+                }
+            );
         }
 
+        const body =
+            await req.json();
+
+        const {
+            prayer,
+            completed,
+            periodMode,
+        } = body;
+
+        // Today's Date
         const today = new Date()
             .toISOString()
             .split("T")[0];
 
+        // Find Today's Entry
         const existingEntry =
             await NamazDiary.findOne({
-                userId: session.user.id,
+
+                userId:
+                    session.user.id,
+
                 date: {
                     $regex: today,
                 },
             });
 
+        // ========================================
+        // UPDATE EXISTING ENTRY
+        // ========================================
+
         if (existingEntry) {
 
-            existingEntry[
-                body.prayer
-            ] = body.completed;
+            // Update Prayer
+            if (prayer) {
+
+                existingEntry[
+                    prayer
+                ] = completed;
+
+            }
+
+            // Update Period Mode
+            if (
+                typeof periodMode ===
+                "boolean"
+            ) {
+
+                existingEntry.periodMode =
+                    periodMode;
+
+            }
 
             await existingEntry.save();
 
-            return Response.json({
+            return NextResponse.json({
                 message:
-                    "Prayer updated",
+                    "Updated Successfully",
+
+                data: existingEntry,
             });
         }
+
+        // ========================================
+        // CREATE NEW ENTRY
+        // ========================================
 
         const newEntry =
             await NamazDiary.create({
@@ -59,34 +113,40 @@ export async function POST(req: Request) {
                     new Date().toISOString(),
 
                 fajr:
-                    body.prayer ===
-                    "fajr",
+                    prayer === "fajr"
+                        ? completed
+                        : false,
 
                 zuhr:
-                    body.prayer ===
-                    "zuhr",
+                    prayer === "zuhr"
+                        ? completed
+                        : false,
 
                 asr:
-                    body.prayer ===
-                    "asr",
+                    prayer === "asr"
+                        ? completed
+                        : false,
 
                 maghrib:
-                    body.prayer ===
-                    "maghrib",
+                    prayer ===
+                        "maghrib"
+                        ? completed
+                        : false,
 
                 isha:
-                    body.prayer ===
-                    "isha",
+                    prayer === "isha"
+                        ? completed
+                        : false,
+
+                periodMode:
+                    periodMode || false,
             });
 
-        return Response.json({
-            message:
-                "Prayer saved",
-            data: newEntry,
-        });
-
         return NextResponse.json({
-            message: "Saved Successfully",
+
+            message:
+                "Prayer Saved Successfully",
+
             data: newEntry,
         });
 
@@ -96,7 +156,8 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
             {
-                message: "Server Error",
+                message:
+                    "Server Error",
             },
             {
                 status: 500,
@@ -104,6 +165,11 @@ export async function POST(req: Request) {
         );
     }
 }
+
+
+// ========================================
+// GET
+// ========================================
 
 export async function GET() {
 
@@ -115,21 +181,35 @@ export async function GET() {
             );
 
         if (!session) {
+
             return NextResponse.json(
                 {
                     message:
                         "Unauthorized",
                 },
-                { status: 401 }
+                {
+                    status: 401,
+                }
             );
         }
 
         await connectDB();
 
+        const today = new Date()
+            .toISOString()
+            .split("T")[0];
+
+        // Get Today's Entry
         const entry =
             await NamazDiary.findOne({
+
                 userId:
                     session.user.id,
+
+                date: {
+                    $regex: today,
+                },
+
             }).sort({
                 createdAt: -1,
             });
@@ -140,14 +220,16 @@ export async function GET() {
 
     } catch (error) {
 
-        console.error(error);
+        console.log(error);
 
         return NextResponse.json(
             {
                 message:
                     "Server Error",
             },
-            { status: 500 }
+            {
+                status: 500,
+            }
         );
     }
 }

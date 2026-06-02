@@ -36,6 +36,10 @@ const NamazSchema = new Schema(
             type: Boolean,
             default: false,
         },
+        periodMode: {
+            type: Boolean,
+            default: false
+        }
     },
     {
         timestamps: true,
