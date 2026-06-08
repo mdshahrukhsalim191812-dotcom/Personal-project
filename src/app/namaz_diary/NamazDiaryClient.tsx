@@ -8,8 +8,8 @@ import {
 } from "react";
 
 import Link from "next/link";
-
 import Navbar from "../components/Navbar";
+import PrayerPopup from "../components/PrayerPopup";
 
 import {
     Sunrise,
@@ -52,6 +52,9 @@ export default function NamazDiaryClient({
     const [streak, setStreak] = useState<number>(0);
 
     const [challengeMode, setChallengeMode] = useState<string>("normal");
+
+    const [showPrayerPopup, setShowPrayerPopup] = useState<boolean>(false);
+    const [selectedPrayer, setSelectedPrayer] = useState<Prayer | null>(null);
 
     const prayers: Prayer[] = [
         {
@@ -286,37 +289,13 @@ export default function NamazDiaryClient({
     const updatePrayerStatus =
         async (
             id: number,
-            prayerName: string
+            prayerName: string,
+            status: string
         ): Promise<void> => {
 
             try {
 
                 setLoadingPrayer(id);
-
-                // =====================================
-                // Decide Status Based On Challenge Mode
-                // =====================================
-
-                let status = "prayed";
-
-                if (
-                    challengeMode ===
-                    "ontime"
-                ) {
-
-                    status = "ontime";
-
-                }
-
-                if (
-                    challengeMode ===
-                    "takbireula"
-                ) {
-
-                    status =
-                        "takbireula";
-
-                }
 
                 // =====================================
                 // Toggle Missed / Active
@@ -759,33 +738,47 @@ export default function NamazDiaryClient({
 
                                                 {/* Right */}
                                                 <button
-                                                    onClick={() =>
-                                                        !periodMode
-                                                            ? updatePrayerStatus(
-                                                                prayer.id,
-                                                                prayer.name
-                                                            )
-                                                            : null
-                                                    }
+                                                    onClick={() => {
+
+                                                        if (periodMode) return;
+
+                                                        setSelectedPrayer(
+                                                            prayer
+                                                        );
+
+                                                        setShowPrayerPopup(
+                                                            true
+                                                        );
+
+                                                    }}
                                                     disabled={
                                                         periodMode ||
                                                         loadingPrayer === prayer.id
                                                     }
                                                     className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${periodMode
                                                         ? "bg-pink-500/20 text-pink-300 cursor-not-allowed"
-                                                        : currentStatus ===
-                                                            "takbireula"
-                                                            ? "bg-green-500 shadow-lg shadow-green-500/30"
 
-                                                            : currentStatus ===
-                                                                "ontime"
-                                                                ? "bg-yellow-500 shadow-lg shadow-yellow-500/30"
+                                                        // MISSED
+                                                        : currentStatus === "missed"
+                                                            ? "bg-red-500 shadow-lg shadow-red-500/30"
 
-                                                                : currentStatus ===
-                                                                    "prayed"
-                                                                    ? "bg-blue-500 shadow-lg shadow-blue-500/30"
+                                                            // TAKBIRE ULA
+                                                            : currentStatus === "takbireula"
+                                                                ? "bg-green-500 shadow-lg shadow-green-500/30"
 
-                                                                    : "bg-white/10 hover:bg-white/20"
+                                                                // ON TIME
+                                                                : currentStatus === "ontime"
+                                                                    ? "bg-yellow-500 shadow-lg shadow-yellow-500/30"
+
+                                                                    // PRAYED
+                                                                    : currentStatus === "prayed"
+                                                                        ? "bg-blue-500 shadow-lg shadow-blue-500/30"
+
+                                                                        // WITHOUT TAKBIRE
+                                                                        : currentStatus === "without_takbire"
+                                                                            ? "bg-yellow-500 shadow-lg shadow-yellow-500/30"
+
+                                                                            : "bg-white/10 hover:bg-white/20"
                                                         }`}
                                                 >
 
@@ -823,6 +816,32 @@ export default function NamazDiaryClient({
                 </div>
 
             </section>
+            <PrayerPopup
+                open={showPrayerPopup}
+                prayerName={
+                    selectedPrayer?.name || ""
+                }
+                challengeMode={
+                    challengeMode
+                }
+                onClose={() =>
+                    setShowPrayerPopup(false)
+                }
+                onAnswer={(
+                    answer
+                ) => {
+
+                    if (
+                        !selectedPrayer
+                    ) return;
+
+                    updatePrayerStatus(
+                        selectedPrayer.id,
+                        selectedPrayer.name,
+                        answer,
+                    );
+                }}
+            />
 
         </main>
     );
