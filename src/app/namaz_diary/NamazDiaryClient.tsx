@@ -116,39 +116,6 @@ export default function NamazDiaryClient({
         },
     ];
 
-    const handlePeriodModeChange =
-        async (): Promise<void> => {
-            try {
-                const newValue =
-                    !periodMode;
-                // Instant UI Update
-                setPeriodMode(
-                    newValue
-                );
-                console.log(
-                    "Period Mode Changed:",
-                    newValue
-                );
-                // Save To Database
-                await fetch(
-                    "/api/namaz_diary",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-                        body: JSON.stringify({
-                            periodMode:
-                                newValue,
-                        }),
-                    }
-                );
-            } catch (error) {
-                console.log(error);
-            }
-        };
-
     // =========================================
     // CHALLENGE MODE HANDLER
     // =========================================
@@ -185,7 +152,7 @@ export default function NamazDiaryClient({
 
             } catch (error) {
 
-                console.log(error);
+                console.error(error);
 
             }
         };
@@ -258,6 +225,14 @@ export default function NamazDiaryClient({
                 const settingsData =
                     await settingsResponse.json();
 
+                setPeriodMode(
+                    settingsData.periodMode || false
+                );
+
+                console.log(
+                    "NAMAZ PAGE PERIOD MODE:",
+                    settingsData.periodMode
+                );
                 // Load Challenge Mode
                 if (
                     settingsData.challengeMode
@@ -304,14 +279,9 @@ export default function NamazDiaryClient({
                     unlocked
                 );
 
-                console.log(
-                    "UNLOCKED MODES:",
-                    unlocked
-                );
-
             } catch (error) {
 
-                console.log(error);
+                console.error(error);
 
             }
         }
@@ -393,13 +363,6 @@ export default function NamazDiaryClient({
                         takbireMissCount
                     );
 
-                console.log(
-                    "ENGINE RESULT:",
-                    result
-                );
-
-                console.log("Challenge Result:", result);
-
                 setChallengeMode(
                     result.challengeMode
                 );
@@ -444,25 +407,9 @@ export default function NamazDiaryClient({
                     }
                 );
 
-                const saveResponse =
-                    await fetch(
-                        "/api/user-settings",
-                        {
-                            method: "GET",
-                        }
-                    );
-
-                const saveData =
-                    await saveResponse.json();
-
-                console.log(
-                    "Saved User Data:",
-                    saveData
-                );
-
             } catch (error) {
 
-                console.log(error);
+                console.error(error);
 
             } finally {
 
@@ -548,42 +495,15 @@ export default function NamazDiaryClient({
 
                                 <div className="mt-8">
 
-                                    <button
-                                        onClick={() =>
-                                            handlePeriodModeChange()
-                                        }
-                                        className={`px-6 py-3 rounded-2xl font-semibold transition-all duration-300 ${periodMode
-                                            ? "bg-pink-500 text-white shadow-lg shadow-pink-500/30"
-                                            : "bg-white/10 border border-pink-500/30 text-pink-400 hover:bg-pink-500/10"
-                                            }`}
-                                    >
+                                    <Link href="/period-mode">
 
-                                        {
-                                            periodMode
-                                                ? "Period Mode Active"
-                                                : "Enable Period Mode"
-                                        }
+                                        <button className="px-6 py-3 rounded-2xl bg-pink-500/10 border border-pink-500/30 text-pink-300 hover:bg-pink-500/20 transition">
 
-                                    </button>
+                                            Manage Period Mode 🌸
 
-                                    {
-                                        periodMode && (
+                                        </button>
 
-                                            <div className="mt-4 bg-pink-500/10 border border-pink-500/20 rounded-3xl p-5 text-pink-200 leading-8 backdrop-blur-xl">
-
-                                                <p className="font-semibold text-lg">
-                                                    Your streak is protected {userName} 🌸
-                                                </p>
-
-                                                <p className="mt-2 text-pink-100/80">
-                                                    Allah knows your condition and rewards your intention.
-                                                    Stay connected through dua, dhikr, and Qur'an.
-                                                </p>
-
-                                            </div>
-
-                                        )
-                                    }
+                                    </Link>
 
                                 </div>
 
@@ -595,7 +515,6 @@ export default function NamazDiaryClient({
                         {/* ========================================= */}
 
                         <div className="mt-10">
-
                             <p className="uppercase tracking-[5px] text-blue-500 text-sm mb-5">
                                 Challenge Mode
                             </p>
@@ -607,11 +526,19 @@ export default function NamazDiaryClient({
                                     onClick={() =>
                                         handleChallengeMode("normal")
                                     }
-                                    className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
-                                        "normal"
-                                        ? "border-blue-500 bg-blue-500/20 shadow-lg shadow-blue-500/20"
-                                        : "border-white/10 bg-white/5 hover:border-blue-500/30"
-                                        }`}
+                                    disabled={periodMode === true}
+                                    className={`rounded-3xl border p-5 text-left transition-all duration-300
+
+                                        ${periodMode
+                                            ? "opacity-40 cursor-not-allowed"
+                                            : ""
+                                        }
+
+                                        ${challengeMode === "normal"
+                                            ? "border-blue-500 bg-blue-500/20"
+                                            : "border-white/10 bg-white/5"
+                                        }
+                                        `}
                                 >
 
                                     <h3 className="text-xl font-bold">
@@ -629,13 +556,13 @@ export default function NamazDiaryClient({
                                     onClick={() =>
                                         handleChallengeMode("ontime")
                                     }
-                                    disabled={normalStreak < 3}
+                                    disabled={normalStreak < 3 || periodMode === true}
                                     className={`rounded-3xl border p-5 text-left transition-all duration-300
                                         ${challengeMode === "ontime"
                                             ? "border-yellow-500 bg-yellow-500/20 shadow-lg shadow-yellow-500/20"
                                             : "border-white/10 bg-white/5 hover:border-yellow-500/30"
                                         }
-                                        ${normalStreak < 3
+                                        ${normalStreak < 3 || periodMode === true
                                             ? "opacity-40 cursor-not-allowed"
                                             : ""
                                         }
@@ -971,6 +898,6 @@ export default function NamazDiaryClient({
                 }}
             />
 
-        </main>
+        </main >
     );
 }
