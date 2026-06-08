@@ -102,6 +102,37 @@ export async function POST(req: Request) {
             user.challengeMode =
                 body.challengeMode;
         }
+        
+        // ========================================
+        // UPDATE STREAKS
+        // ========================================
+
+        if (
+            typeof body.normalStreak ===
+            "number"
+        ) {
+
+            user.normalStreak =
+                body.normalStreak;
+        }
+
+        if (
+            typeof body.onTimeStreak ===
+            "number"
+        ) {
+
+            user.onTimeStreak =
+                body.onTimeStreak;
+        }
+
+        if (
+            typeof body.takbireMissCount ===
+            "number"
+        ) {
+
+            user.takbireMissCount =
+                body.takbireMissCount;
+        }
 
         // ========================================
         // SAVE USER
@@ -192,6 +223,15 @@ export async function GET() {
 
             challengeMode:
                 user.challengeMode,
+
+            normalStreak:
+                user.normalStreak || 0,
+
+            onTimeStreak:
+                user.onTimeStreak || 0,
+
+            takbireMissCount:
+                user.takbireMissCount || 0,
         });
 
     } catch (error) {

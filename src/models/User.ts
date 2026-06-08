@@ -31,11 +31,12 @@ const UserSchema = new Schema(
 
             required: true,
         },
+        periodMode: {
 
-        // ========================================
-        // CHALLENGE MODE
-        // ========================================
+            type: Boolean,
 
+            default: false,
+        },
         challengeMode: {
 
             type: String,
@@ -48,16 +49,19 @@ const UserSchema = new Schema(
 
             default: "normal",
         },
+        normalStreak: {
+            type: Number,
+            default: 0,
+        },
 
-        // ========================================
-        // PERIOD MODE
-        // ========================================
+        onTimeStreak: {
+            type: Number,
+            default: 0,
+        },
 
-        periodMode: {
-
-            type: Boolean,
-
-            default: false,
+        takbireMissCount: {
+            type: Number,
+            default: 0,
         },
     },
 

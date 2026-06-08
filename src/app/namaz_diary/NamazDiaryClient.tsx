@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import PrayerPopup from "../components/PrayerPopup";
+import { ChallengeMode, processChallenge, } from "@/lib/challengeEngine";
 
 import {
     Sunrise,
@@ -51,10 +52,22 @@ export default function NamazDiaryClient({
 
     const [streak, setStreak] = useState<number>(0);
 
-    const [challengeMode, setChallengeMode] = useState<string>("normal");
+    const [challengeMode, setChallengeMode] = useState<ChallengeMode>("normal");
 
     const [showPrayerPopup, setShowPrayerPopup] = useState<boolean>(false);
     const [selectedPrayer, setSelectedPrayer] = useState<Prayer | null>(null);
+
+    const [normalStreak, setNormalStreak] =
+        useState<number>(0);
+
+    const [onTimeStreak, setOnTimeStreak] =
+        useState<number>(0);
+
+    const [takbireMissCount, setTakbireMissCount] =
+        useState<number>(0);
+
+    const [unlockedModes, setUnlockedModes] =
+        useState<string[]>([]);
 
     const prayers: Prayer[] = [
         {
@@ -105,39 +118,34 @@ export default function NamazDiaryClient({
 
     const handlePeriodModeChange =
         async (): Promise<void> => {
-
             try {
-
                 const newValue =
                     !periodMode;
-
                 // Instant UI Update
                 setPeriodMode(
                     newValue
                 );
-
+                console.log(
+                    "Period Mode Changed:",
+                    newValue
+                );
                 // Save To Database
                 await fetch(
                     "/api/namaz_diary",
                     {
                         method: "POST",
-
                         headers: {
                             "Content-Type":
                                 "application/json",
                         },
-
                         body: JSON.stringify({
                             periodMode:
                                 newValue,
                         }),
                     }
                 );
-
             } catch (error) {
-
                 console.log(error);
-
             }
         };
 
@@ -260,16 +268,46 @@ export default function NamazDiaryClient({
                     );
                 }
 
-                // Load Period Mode
+                setNormalStreak(
+                    settingsData.normalStreak || 0
+                );
+
+                setOnTimeStreak(
+                    settingsData.onTimeStreak || 0
+                );
+
+                setTakbireMissCount(
+                    settingsData.takbireMissCount || 0
+                );
+
+                const unlocked = ["normal"];
+
                 if (
-                    typeof settingsData.periodMode ===
-                    "boolean"
+                    (settingsData.normalStreak || 0) >= 3
                 ) {
 
-                    setPeriodMode(
-                        settingsData.periodMode
+                    unlocked.push(
+                        "ontime"
                     );
                 }
+
+                if (
+                    (settingsData.onTimeStreak || 0) >= 5
+                ) {
+
+                    unlocked.push(
+                        "takbireula"
+                    );
+                }
+
+                setUnlockedModes(
+                    unlocked
+                );
+
+                console.log(
+                    "UNLOCKED MODES:",
+                    unlocked
+                );
 
             } catch (error) {
 
@@ -346,6 +384,82 @@ export default function NamazDiaryClient({
                     }
                 );
 
+                const result =
+                    processChallenge(
+                        challengeMode,
+                        status,
+                        normalStreak,
+                        onTimeStreak,
+                        takbireMissCount
+                    );
+
+                console.log(
+                    "ENGINE RESULT:",
+                    result
+                );
+
+                console.log("Challenge Result:", result);
+
+                setChallengeMode(
+                    result.challengeMode
+                );
+
+                setNormalStreak(
+                    result.normalStreak
+                );
+
+                setOnTimeStreak(
+                    result.onTimeStreak
+                );
+
+                setTakbireMissCount(
+                    result.takbireMissCount
+                );
+
+                // SAVE TO DATABASE
+                await fetch(
+                    "/api/user-settings",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json",
+                        },
+
+                        body: JSON.stringify({
+
+                            challengeMode:
+                                result.challengeMode,
+
+                            normalStreak:
+                                result.normalStreak,
+
+                            onTimeStreak:
+                                result.onTimeStreak,
+
+                            takbireMissCount:
+                                result.takbireMissCount,
+                        }),
+                    }
+                );
+
+                const saveResponse =
+                    await fetch(
+                        "/api/user-settings",
+                        {
+                            method: "GET",
+                        }
+                    );
+
+                const saveData =
+                    await saveResponse.json();
+
+                console.log(
+                    "Saved User Data:",
+                    saveData
+                );
+
             } catch (error) {
 
                 console.log(error);
@@ -411,7 +525,7 @@ export default function NamazDiaryClient({
                         <h1 className="text-5xl md:text-7xl font-black leading-tight">
                             Welcome,
                             <span className="block text-blue-500">
-                                {userName}
+                                {gender === "male" ? `${userName}` : `${userName}🌸`}
                             </span>
                         </h1>
 
@@ -515,11 +629,17 @@ export default function NamazDiaryClient({
                                     onClick={() =>
                                         handleChallengeMode("ontime")
                                     }
-                                    className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
-                                        "ontime"
-                                        ? "border-yellow-500 bg-yellow-500/20 shadow-lg shadow-yellow-500/20"
-                                        : "border-white/10 bg-white/5 hover:border-yellow-500/30"
-                                        }`}
+                                    disabled={normalStreak < 3}
+                                    className={`rounded-3xl border p-5 text-left transition-all duration-300
+                                        ${challengeMode === "ontime"
+                                            ? "border-yellow-500 bg-yellow-500/20 shadow-lg shadow-yellow-500/20"
+                                            : "border-white/10 bg-white/5 hover:border-yellow-500/30"
+                                        }
+                                        ${normalStreak < 3
+                                            ? "opacity-40 cursor-not-allowed"
+                                            : ""
+                                        }
+                                        `}
                                 >
 
                                     <h3 className="text-xl font-bold">
@@ -542,11 +662,19 @@ export default function NamazDiaryClient({
                                                     "takbireula"
                                                 )
                                             }
-                                            className={`rounded-3xl border p-5 text-left transition-all duration-300 ${challengeMode ===
-                                                "takbireula"
-                                                ? "border-green-500 bg-green-500/20 shadow-lg shadow-green-500/20"
-                                                : "border-white/10 bg-white/5 hover:border-green-500/30"
-                                                }`}
+                                            disabled={
+                                                onTimeStreak < 5
+                                            }
+                                            className={`rounded-3xl border p-5 text-left transition-all duration-300
+                                            ${challengeMode === "takbireula"
+                                                    ? "border-green-500 bg-green-500/20 shadow-lg shadow-green-500/20"
+                                                    : "border-white/10 bg-white/5 hover:border-green-500/30"
+                                                }
+                                            ${onTimeStreak < 5
+                                                    ? "opacity-40 cursor-not-allowed"
+                                                    : ""
+                                                }
+                                            `}
                                         >
 
                                             <h3 className="text-xl font-bold">
